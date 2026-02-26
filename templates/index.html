@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KFS Flat File Converter</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+      padding: 2.5rem 3rem;
+      max-width: 500px;
+      width: 100%;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: #1d4ed8;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.1rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .subtitle {
+      color: #6b7280;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      margin-bottom: 2rem;
+      margin-top: 0.4rem;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .file-drop {
+      border: 2px dashed #d1d5db;
+      border-radius: 8px;
+      background: #f9fafb;
+      padding: 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      margin-bottom: 1.5rem;
+      position: relative;
+    }
+
+    .file-drop:hover {
+      border-color: #1d4ed8;
+      background: #eff6ff;
+    }
+
+    .file-drop input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .file-drop-icon {
+      font-size: 1.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .file-drop-text {
+      font-size: 0.9rem;
+      color: #374151;
+      font-weight: 500;
+    }
+
+    .file-drop-hint {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin-top: 0.25rem;
+    }
+
+    button[type="submit"] {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    button[type="submit"]:hover {
+      background: #1e40af;
+    }
+
+    button[type="submit"]:active {
+      transform: scale(0.99);
+    }
+
+    .error {
+      margin-top: 1.25rem;
+      padding: 0.9rem 1rem;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-radius: 8px;
+      color: #b91c1c;
+      font-size: 0.875rem;
+      line-height: 1.5;
+    }
+
+    .error strong {
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+
+    .footer-note {
+      margin-top: 1.5rem;
+      font-size: 0.78rem;
+      color: #9ca3af;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .divider {
+      height: 1px;
+      background: #f3f4f6;
+      margin: 1.5rem 0 1.25rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">
+      <div class="logo-icon">KFS</div>
+      <h1>Flat File Converter</h1>
+    </div>
+    <p class="subtitle">Upload a KFS Collector Excel template (.xlsm) to generate a fixed-width flat file ready for batch upload.</p>
+
+    <form method="POST" enctype="multipart/form-data">
+      <div class="field">
+        <label for="xlsm_file">Excel template</label>
+        <div class="file-drop" id="dropzone">
+          <input type="file" id="xlsm_file" name="xlsm_file" accept=".xlsm" required>
+          <div class="file-drop-icon">📂</div>
+          <div class="file-drop-text">Click to browse or drag &amp; drop</div>
+          <div class="file-drop-hint" id="file-hint">.xlsm files only &middot; max 16 MB</div>
+        </div>
+      </div>
+
+      <button type="submit">
+        &#8595;&nbsp; Convert &amp; Download
+      </button>
+    </form>
+
+    {% if error %}
+    <div class="error">
+      <strong>Conversion error</strong>
+      {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="divider"></div>
+    <p class="footer-note">Your file is processed on the server and deleted immediately after download. Nothing is stored.</p>
+  </div>
+
+  <script>
+    // Show selected filename in the drop zone
+    document.getElementById('xlsm_file').addEventListener('change', function () {
+      const hint = document.getElementById('file-hint');
+      hint.textContent = this.files[0] ? this.files[0].name : '.xlsm files only · max 16 MB';
+    });
+  </script>
+</body>
+</html>
